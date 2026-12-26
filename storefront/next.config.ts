@@ -10,7 +10,11 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'kevix-production-images.s3.ap-south-1.amazonaws.com',
+        hostname: 'shibra-uploads.s3.ap-south-1.amazonaws.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'shibra-production-images.s3.ap-south-1.amazonaws.com',
       }
     ],
   },

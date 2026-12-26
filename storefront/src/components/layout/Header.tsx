@@ -105,14 +105,13 @@ export default function Header() {
       <div className="bg-white border-b border-purple-100 py-3 px-4 md:px-8">
         <div className="max-w-7xl mx-auto flex flex-wrap md:flex-nowrap items-center justify-between gap-y-3 md:gap-8">
 
-          {/* Stylish SHIBRA Logo */}
-          <Link href="/" className="flex items-center gap-2 shrink-0 group">
-            <div className="relative">
-              <span className="text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-br from-primary-dark via-primary to-accent bg-clip-text text-transparent select-none group-hover:from-primary group-hover:to-accent transition-all duration-300">
-                KEVI<span className="text-accent-light">X</span>
-              </span>
-              <span className="absolute -top-1 -right-3 text-accent text-[9px] md:text-[10px] font-bold tracking-widest uppercase opacity-70">™</span>
-            </div>
+          {/* Official SHIBRA Logo */}
+          <Link href="/" className="flex items-center shrink-0 group">
+            <img
+              src="/shibra-logo.png"
+              alt="Shibra"
+              className="h-9 md:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+            />
           </Link>
 
           {/* Search Bar with Autocomplete */}

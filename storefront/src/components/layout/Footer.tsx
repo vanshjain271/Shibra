@@ -15,9 +15,12 @@ export default function Footer() {
       <div className="py-12 px-4 md:px-8 max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         {/* About */}
         <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-3xl text-accent">devices</span>
-            <span className="text-2xl font-bold tracking-tight">Shibra</span>
+          <div className="flex items-center">
+            <img
+              src="/shibra-logo-dark.png"
+              alt="Shibra"
+              className="h-10 w-auto object-contain"
+            />
           </div>
           <div className="text-white/70 text-sm leading-relaxed space-y-1">
             <p className="font-bold text-white">Shibra Enterprise</p>
