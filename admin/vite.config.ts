@@ -15,5 +15,15 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom', '@reduxjs/toolkit', 'react-redux'],
+          'mui-core': ['@mui/material', '@mui/icons-material', '@emotion/react', '@emotion/styled'],
+          'mui-grid': ['@mui/x-data-grid', '@mui/x-date-pickers'],
+          'charts': ['recharts'],
+        },
+      },
+    },
   },
 });

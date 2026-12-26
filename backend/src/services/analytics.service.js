@@ -446,7 +446,9 @@ class AnalyticsService {
    * Internal: Get low stock products
    */
   async _getLowStockProducts(threshold) {
-    const products = await Product.find({ isActive: true }).lean();
+    const products = await Product.find({ isActive: true })
+      .select('name sku stock hasVariants variants.name variants.sku variants.stock variants.isActive')
+      .lean();
     const lowStockProducts = [];
 
     for (const product of products) {

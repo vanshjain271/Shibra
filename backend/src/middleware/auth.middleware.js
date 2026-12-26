@@ -11,6 +11,37 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+// Bounded in-memory auth user cache (eliminates Atlas DB round-trip per request)
+const AUTH_CACHE_TTL_MS = 60 * 1000; // 60 seconds
+const AUTH_CACHE_MAX = 500;
+const _authUserCache = new Map();
+
+function getCachedAuthUser(userId) {
+  const entry = _authUserCache.get(userId);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    _authUserCache.delete(userId);
+    return null;
+  }
+  return entry.user;
+}
+
+function setCachedAuthUser(userId, user) {
+  if (_authUserCache.size >= AUTH_CACHE_MAX) {
+    const oldestKey = _authUserCache.keys().next().value;
+    _authUserCache.delete(oldestKey);
+  }
+  _authUserCache.set(userId, { user, expiresAt: Date.now() + AUTH_CACHE_TTL_MS });
+}
+
+function invalidateAuthUser(userId) {
+  if (userId) {
+    _authUserCache.delete(String(userId));
+  } else {
+    _authUserCache.clear();
+  }
+}
+
 /**
  * Verify JWT token and attach user to request
  * Required for all protected routes
@@ -53,8 +84,17 @@ const authenticate = async (req, res, next) => {
       });
     }
     
-    // Get user from database
-    const user = await User.findById(decoded.userId);
+    // Get user from bounded cache first (falls back to lean projection query)
+    const userIdStr = String(decoded.userId);
+    let user = getCachedAuthUser(userIdStr);
+    if (!user) {
+      user = await User.findById(decoded.userId)
+        .select('_id phone role name permissions isActive')
+        .lean();
+      if (user) {
+        setCachedAuthUser(userIdStr, user);
+      }
+    }
     
     if (!user) {
       return res.status(401).json({
@@ -145,5 +185,6 @@ module.exports = {
   authorize,
   buyerOnly,
   adminOnly,
-  buyerOrAdmin
+  buyerOrAdmin,
+  invalidateAuthUser
 };

@@ -8,9 +8,13 @@ const StoreSettings = require('../../models/StoreSettings');
 const { adminOnly } = require('../../middleware/auth.middleware');
 const { handleSingleUpload } = require('../../middleware/upload.middleware');
 const S3Service = require('../../services/s3.service');
+const { cacheResponse, clearOnSuccess } = require('../../middleware/cache.middleware');
+
+const adminSettingsCache = cacheResponse({ namespace: 'admin:settings', ttl: 120, cacheControl: 'private, no-store' });
+const invalidateSettings = clearOnSuccess('settings', 'admin:settings');
 
 // Get store settings
-router.get('/', adminOnly, async (req, res) => {
+router.get('/', adminOnly, adminSettingsCache, async (req, res) => {
     try {
         const settings = await StoreSettings.getSettings();
         res.json({ success: true, data: settings });
@@ -21,7 +25,7 @@ router.get('/', adminOnly, async (req, res) => {
 });
 
 // Update store settings
-router.put('/', adminOnly, handleSingleUpload, async (req, res) => {
+router.put('/', adminOnly, invalidateSettings, handleSingleUpload, async (req, res) => {
     try {
         let settings = await StoreSettings.findOne();
         const updates = req.body;

@@ -7,7 +7,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Fetch all active products
   let products: any[] = [];
   try {
-    const res = await fetch(`${apiUrl}/products?limit=250`);
+    const res = await fetch(`${apiUrl}/products?limit=250`, {
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(5000),
+    });
     if (res.ok) {
       const result = await res.json();
       const rawProducts = result.data?.products || result.products || result.data || [];
@@ -20,7 +23,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Fetch all active categories
   let categories: any[] = [];
   try {
-    const res = await fetch(`${apiUrl}/categories`);
+    const res = await fetch(`${apiUrl}/categories`, {
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(5000),
+    });
     if (res.ok) {
       const result = await res.json();
       const rawCategories = result.data || result.categories || [];

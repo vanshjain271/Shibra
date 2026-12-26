@@ -4,21 +4,21 @@
  */
 
 const express = require('express');
-const { apiCache } = require('../middleware/cache.middleware');
+const { cacheResponse } = require('../middleware/cache.middleware');
 const router = express.Router();
 const Category = require('../models/Category');
 
-// Categories change rarely — cache for 5 seconds for fast updates
-const setCache = (req, res, next) => {
-  res.set('Cache-Control', 'private, max-age=5');
-  next();
-};
+const categoriesCache = cacheResponse({
+  namespace: 'categories',
+  ttl: 300,
+  cacheControl: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+});
 
 /**
  * GET /api/v1/categories
  * Get all active categories
  */
-router.get('/', apiCache, setCache, async (req, res) => {
+router.get('/', categoriesCache, async (req, res) => {
     try {
         const categories = await Category.find({ isActive: true })
             .sort('sortOrder name')
@@ -41,7 +41,7 @@ router.get('/', apiCache, setCache, async (req, res) => {
  * GET /api/v1/categories/tree
  * Get category tree structure
  */
-router.get('/tree', setCache, async (req, res) => {
+router.get('/tree', categoriesCache, async (req, res) => {
     try {
         const tree = await Category.getCategoryTree();
 
@@ -62,7 +62,7 @@ router.get('/tree', setCache, async (req, res) => {
  * GET /api/v1/categories/:id
  * Get single category
  */
-router.get('/:id', setCache, async (req, res) => {
+router.get('/:id', categoriesCache, async (req, res) => {
     try {
         const category = await Category.findById(req.params.id);
 

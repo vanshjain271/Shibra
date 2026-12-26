@@ -6,9 +6,12 @@ const express = require('express');
 const router = express.Router();
 const ReportController = require('../../controllers/report.controller');
 const auth = require('../../middleware/auth.middleware');
+const { cacheResponse } = require('../../middleware/cache.middleware');
 
-// Dashboard summary (aggregated stats)
-router.get('/dashboard', auth.adminOnly, async (req, res) => {
+const dashboardCache = cacheResponse({ namespace: 'admin:dashboard', ttl: 45, cacheControl: 'private, no-store' });
+
+// Dashboard summary (aggregated stats — single-pass $facet + cached 45s)
+router.get('/dashboard', auth.adminOnly, dashboardCache, async (req, res) => {
     try {
         const Order = require('../../models/Order');
         const User = require('../../models/User');
@@ -50,22 +53,42 @@ router.get('/dashboard', auth.adminOnly, async (req, res) => {
         // Keep 7 days for the sparkline chart regardless of timeframe to avoid overcrowding
         const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
+        const paidStatuses = ['DELIVERED', 'SHIPPED', 'CONFIRMED', 'PAID', 'PACKED'];
+
         const [
-            totalOrders,
-            totalRevenue,
+            orderFacetResult,
             totalCustomers,
             totalProducts,
             recentOrders,
             lowStockProducts,
-            wishlistStats,
-            topWishlisted,
-            ordersByStatus,
-            salesByDay,
+            wishlistFacetResult,
         ] = await Promise.all([
-            Order.countDocuments({ createdAt: { $gte: startDate } }),
+            // Single-pass aggregation replaces 4 separate Order scans
             Order.aggregate([
-                { $match: { createdAt: { $gte: startDate }, status: { $in: ['DELIVERED', 'SHIPPED', 'CONFIRMED', 'PAID', 'PACKED'] } } },
-                { $group: { _id: null, total: { $sum: '$totalAmount' } } }
+                { $match: { createdAt: { $gte: startDate } } },
+                {
+                    $facet: {
+                        total: [{ $count: 'count' }],
+                        revenue: [
+                            { $match: { status: { $in: paidStatuses } } },
+                            { $group: { _id: null, total: { $sum: '$totalAmount' } } }
+                        ],
+                        byStatus: [
+                            { $group: { _id: '$status', count: { $sum: 1 } } }
+                        ],
+                        byDay: [
+                            { $match: { status: { $in: paidStatuses } } },
+                            {
+                                $group: {
+                                    _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+                                    amount: { $sum: '$totalAmount' },
+                                    ordersCount: { $sum: 1 }
+                                }
+                            },
+                            { $sort: { _id: 1 } }
+                        ]
+                    }
+                }
             ]),
             User.countDocuments({ role: 'BUYER', createdAt: { $gte: startDate } }),
             Product.countDocuments({ isActive: true }),
@@ -79,29 +102,37 @@ router.get('/dashboard', auth.adminOnly, async (req, res) => {
                 $expr: { $lte: ['$stock', '$lowStockThreshold'] },
                 isActive: true
             }),
+            // Single-pass wishlist aggregation replaces 2 separate User scans
             User.aggregate([
-                { $unwind: "$wishlist" },
-                { $group: { _id: null, totalItems: { $sum: 1 }, uniqueProducts: { $addToSet: "$wishlist" } } }
-            ]),
-            User.aggregate([
-                { $unwind: "$wishlist" },
-                { $group: { _id: "$wishlist", count: { $sum: 1 } } },
-                { $sort: { count: -1 } },
-                { $limit: 5 },
-                { $lookup: { from: 'products', localField: '_id', foreignField: '_id', as: 'product' } },
-                { $unwind: "$product" },
-                { $project: { _id: 1, count: 1, name: "$product.name", category: "$product.category" } }
-            ]),
-            Order.aggregate([
-                { $match: { createdAt: { $gte: startDate } } },
-                { $group: { _id: '$status', count: { $sum: 1 } } }
-            ]),
-            Order.aggregate([
-                { $match: { createdAt: { $gte: startDate }, status: { $in: ['DELIVERED', 'SHIPPED', 'CONFIRMED', 'PAID', 'PACKED'] } } },
-                { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, amount: { $sum: '$totalAmount' }, ordersCount: { $sum: 1 } } },
-                { $sort: { _id: 1 } }
+                { $match: { 'wishlist.0': { $exists: true } } },
+                { $unwind: '$wishlist' },
+                {
+                    $facet: {
+                        stats: [
+                            { $group: { _id: null, totalItems: { $sum: 1 }, uniqueProducts: { $addToSet: '$wishlist' } } }
+                        ],
+                        top: [
+                            { $group: { _id: '$wishlist', count: { $sum: 1 } } },
+                            { $sort: { count: -1 } },
+                            { $limit: 5 },
+                            { $lookup: { from: 'products', localField: '_id', foreignField: '_id', as: 'product' } },
+                            { $unwind: '$product' },
+                            { $project: { _id: 1, count: 1, name: '$product.name', category: '$product.category' } }
+                        ]
+                    }
+                }
             ]),
         ]);
+
+        const orderFacet = orderFacetResult[0] || {};
+        const totalOrders = orderFacet.total?.[0]?.count || 0;
+        const totalRevenue = orderFacet.revenue || [];
+        const ordersByStatus = orderFacet.byStatus || [];
+        const salesByDay = orderFacet.byDay || [];
+
+        const wishlistFacet = wishlistFacetResult[0] || {};
+        const wishlistStats = wishlistFacet.stats || [];
+        const topWishlisted = wishlistFacet.top || [];
 
         const statusMap = {};
         ordersByStatus.forEach(s => { statusMap[s._id] = s.count; });

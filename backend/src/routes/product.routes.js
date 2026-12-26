@@ -8,21 +8,22 @@
  */
 
 const express = require('express');
-const { apiCache } = require('../middleware/cache.middleware');
+const { cacheResponse } = require('../middleware/cache.middleware');
 const router = express.Router();
 
 const ProductController = require('../controllers/product.controller');
 const { productValidation } = require('../middleware/validation.middleware');
 
-// Cache-Control: 60 seconds for product lists, 5 min for single product
-const setListCache = (req, res, next) => {
-  res.set('Cache-Control', 'private, max-age=60');
-  next();
-};
-const setItemCache = (req, res, next) => {
-  res.set('Cache-Control', 'private, max-age=300');
-  next();
-};
+const productListCache = cacheResponse({
+  namespace: 'products',
+  ttl: 60,
+  cacheControl: 'public, max-age=30, s-maxage=60, stale-while-revalidate=300',
+});
+const productItemCache = cacheResponse({
+  namespace: 'products',
+  ttl: 180,
+  cacheControl: 'public, max-age=60, s-maxage=180, stale-while-revalidate=600',
+});
 
 /**
  * @route   GET /api/v1/products
@@ -32,8 +33,8 @@ const setItemCache = (req, res, next) => {
  */
 router.get(
   '/',
-  setListCache,
   productValidation.getProducts,
+  productListCache,
   ProductController.getProducts
 );
 
@@ -44,8 +45,8 @@ router.get(
  */
 router.get(
   '/:productId',
-  setItemCache,
   productValidation.getProductById,
+  productItemCache,
   ProductController.getProductById
 );
 

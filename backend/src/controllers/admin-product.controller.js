@@ -21,7 +21,7 @@ const { logActivity } = require('../services/activity.service');
 const getProducts = async (req, res) => {
   try {
     const Product = require('../models/Product');
-    const { page = 1, limit = 50, search, category, status, sort, isLot } = req.query;
+    const { page = 1, limit = 50, search, category, status, sort, isLot, fields } = req.query;
 
     const query = {};
     if (isLot === 'true') query.isLot = true;
@@ -53,21 +53,23 @@ const getProducts = async (req, res) => {
     if (sort === 'oldest') sortOptions = { createdAt: 1 };
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
+    const isMinimal = fields === 'minimal';
 
-    console.log('🔍 ADMIN PRODUCT FETCH - Query:', JSON.stringify(query));
-    
+    const listQuery = Product.find(query);
+    if (isMinimal) {
+      listQuery.select('_id name sku isActive');
+    } else {
+      listQuery.populate('category', 'name');
+    }
+
     const [products, total] = await Promise.all([
-      Product.find(query)
-        .populate('category', 'name')
-
+      listQuery
         .sort(sortOptions)
         .skip(skip)
         .limit(parseInt(limit))
         .lean(),
       Product.countDocuments(query)
     ]);
-
-    console.log(`📦 ADMIN PRODUCT FETCH - Found ${products.length} products (Total: ${total})`);
 
     return res.status(200).json({
       success: true,

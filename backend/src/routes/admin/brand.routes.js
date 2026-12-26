@@ -10,6 +10,10 @@ const { authenticate } = require('../../middleware/auth.middleware');
 
 const { handleSingleUpload } = require('../../middleware/upload.middleware');
 const S3Service = require('../../services/s3.service');
+const { cacheResponse, clearOnSuccess } = require('../../middleware/cache.middleware');
+
+const adminBrandsCache = cacheResponse({ namespace: 'admin:brands', ttl: 120, cacheControl: 'private, no-store' });
+const invalidateBrands = clearOnSuccess('brands', 'admin:brands', 'products');
 
 // All routes require authentication
 router.use(authenticate);
@@ -18,7 +22,7 @@ router.use(authenticate);
  * GET /api/v1/admin/brands
  * Get all brands (including inactive)
  */
-router.get('/', async (req, res) => {
+router.get('/', adminBrandsCache, async (req, res) => {
     try {
         const brands = await Brand.find()
             .sort('sortOrder name')
@@ -41,7 +45,7 @@ router.get('/', async (req, res) => {
  * POST /api/v1/admin/brands
  * Create new brand
  */
-router.post('/', handleSingleUpload, async (req, res) => {
+router.post('/', invalidateBrands, handleSingleUpload, async (req, res) => {
     try {
         const { name, description, isActive, sortOrder } = req.body;
         let imageUrl = '';
@@ -94,7 +98,7 @@ router.post('/', handleSingleUpload, async (req, res) => {
  * PUT /api/v1/admin/brands/:id
  * Update brand
  */
-router.put('/:id', handleSingleUpload, async (req, res) => {
+router.put('/:id', invalidateBrands, handleSingleUpload, async (req, res) => {
     try {
         const { name, description, isActive, sortOrder } = req.body;
         const brand = await Brand.findById(req.params.id);
@@ -148,7 +152,7 @@ router.put('/:id', handleSingleUpload, async (req, res) => {
  * DELETE /api/v1/admin/brands/:id
  * Delete brand
  */
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', invalidateBrands, async (req, res) => {
     try {
         const brand = await Brand.findById(req.params.id);
 

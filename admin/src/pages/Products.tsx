@@ -9,7 +9,7 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import { Search, Add, Upload, Download, Warning, ContentCopy, Edit } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import productService from '../services/product.service';
-import { API_BASE_URL as API_BASE } from '../services/api.service';
+import apiClient, { API_BASE_URL as API_BASE } from '../services/api.service';
 
 const Products: React.FC = () => {
   const navigate = useNavigate();
@@ -178,6 +178,7 @@ const Products: React.FC = () => {
       });
       const data = await response.json();
       if (data.success || response.ok) {
+        apiClient.clearCache('/admin/products');
         setSnackbar({ open: true, message: `Product duplicated! New: ${data.product?.name || 'Copy'}`, severity: 'success' });
         loadProducts();
       } else {
@@ -228,6 +229,7 @@ const Products: React.FC = () => {
 
       const data = await response.json();
       if (response.ok) {
+        apiClient.clearCache('/admin/products');
         setImportResult({ success: true, message: 'Products imported successfully!', results: data });
         setCsvContent('');
         setTimeout(() => {

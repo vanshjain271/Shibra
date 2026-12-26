@@ -6,9 +6,16 @@
 const express = require('express');
 const router = express.Router();
 const Blog = require('../models/Blog');
+const { cacheResponse } = require('../middleware/cache.middleware');
+
+const blogsCache = cacheResponse({
+  namespace: 'blogs',
+  ttl: 300,
+  cacheControl: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+});
 
 // GET /api/v1/blogs — list active blog posts
-router.get('/', async (req, res) => {
+router.get('/', blogsCache, async (req, res) => {
     try {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 20;
@@ -44,7 +51,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/v1/blogs/:slug — single blog post by slug or id
-router.get('/:slug', async (req, res) => {
+router.get('/:slug', blogsCache, async (req, res) => {
     try {
         const post = await Blog.findOne({
             $or: [{ slug: req.params.slug }, { _id: req.params.slug.match(/^[0-9a-fA-F]{24}$/) ? req.params.slug : null }],

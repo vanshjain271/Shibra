@@ -269,6 +269,13 @@ productSchema.index({ createdAt: -1 });
 productSchema.index({ sortOrder: 1 });
 productSchema.index({ sku: 1 });
 productSchema.index({ 'variants.sku': 1 });
+// Compound indexes matching storefront & admin query patterns
+productSchema.index({ isActive: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, category: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, brand: 1 });
+productSchema.index({ isActive: 1, homepageSections: 1 });
+productSchema.index({ isActive: 1, stock: 1 });
+productSchema.index({ isLot: 1, createdAt: -1 });
 
 /**
  * Pre-save: Generate slug and set hasVariants

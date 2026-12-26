@@ -4,21 +4,21 @@
  */
 
 const express = require('express');
-const { apiCache } = require('../middleware/cache.middleware');
+const { cacheResponse } = require('../middleware/cache.middleware');
 const router = express.Router();
 const Brand = require('../models/Brand');
 
-// Brands change rarely — cache for 5 minutes
-const setCache = (req, res, next) => {
-  res.set('Cache-Control', 'private, max-age=300');
-  next();
-};
+const brandsCache = cacheResponse({
+  namespace: 'brands',
+  ttl: 300,
+  cacheControl: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+});
 
 /**
  * GET /api/v1/brands
  * Get all active brands
  */
-router.get('/', apiCache, setCache, async (req, res) => {
+router.get('/', brandsCache, async (req, res) => {
     try {
         const brands = await Brand.find({ isActive: true })
             .sort('sortOrder name')
@@ -41,7 +41,7 @@ router.get('/', apiCache, setCache, async (req, res) => {
  * GET /api/v1/brands/:id
  * Get single brand
  */
-router.get('/:id', setCache, async (req, res) => {
+router.get('/:id', brandsCache, async (req, res) => {
     try {
         const brand = await Brand.findById(req.params.id);
 

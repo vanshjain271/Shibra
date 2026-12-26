@@ -21,20 +21,22 @@ function generateRequestId() {
 function requestLogger(req, res, next) {
   const requestId = generateRequestId();
   const startTime = Date.now();
+  const verbose = process.env.LOG_LEVEL === 'verbose' || process.env.NODE_ENV === 'development';
 
   // Attach request ID to request object
   req.requestId = requestId;
 
-  // Log request
-  logRequest(req, requestId);
+  if (verbose) {
+    logRequest(req, requestId);
+  }
 
-  // Capture response
-  const originalSend = res.send;
-  res.send = function(data) {
+  // Use finish event so cached res.end() responses are tracked without wrapping res.send
+  res.on('finish', () => {
     const duration = Date.now() - startTime;
-    logResponse(req, res, duration, requestId);
-    return originalSend.call(this, data);
-  };
+    if (verbose || res.statusCode >= 400 || duration > 800 || req.method !== 'GET') {
+      logResponse(req, res, duration, requestId);
+    }
+  });
 
   next();
 }

@@ -6,14 +6,18 @@ export default function SWRProvider({ children }: { children: React.ReactNode })
   return (
     <SWRConfig
       value={{
-        // Re-fetch when user focuses the window/tab (so storefront refreshes after admin changes)
+        // Keep data visible while refreshing in background (instant navigation)
+        keepPreviousData: true,
+        // Avoid aggressive refetch storms every time a user alt-tabs
         revalidateOnFocus: true,
+        focusThrottleInterval: 60000,
         // Re-fetch when browser reconnects to internet
         revalidateOnReconnect: true,
-        // Deduplicate identical requests within 3 seconds
-        dedupingInterval: 3000,
-        // Only throttle focus revalidation every 10 seconds
-        focusThrottleInterval: 10000,
+        // Deduplicate identical requests within 30 seconds
+        dedupingInterval: 30000,
+        // Fail fast instead of endlessly retrying a slow endpoint
+        errorRetryCount: 2,
+        errorRetryInterval: 3000,
       }}
     >
       {children}

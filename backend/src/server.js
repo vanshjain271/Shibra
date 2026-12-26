@@ -14,6 +14,8 @@ require('dotenv').config({ path: path.resolve(__dirname, '../.env'), override: t
 
 const { connectDB } = require('./config/database');
 const { requestLogger, errorLogger, performanceLogger } = require('./middleware/logger.middleware');
+const gzipMiddleware = require('./middleware/compression.middleware');
+const { getCacheStats } = require('./middleware/cache.middleware');
 
 // Routes
 const authRoutes = require('./routes/auth.routes');
@@ -82,6 +84,7 @@ app.use(cors({
   credentials: true,
 }));
 app.use(helmet());
+app.use(gzipMiddleware);
 app.use(express.json({
   verify: (req, res, buf) => {
     req.rawBody = buf;
@@ -91,7 +94,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Logging middleware
 app.use(requestLogger);
-app.use(performanceLogger(2000)); // Log requests > 2 seconds
+app.use(performanceLogger(800)); // Log requests > 800ms
 
 // Morgan for development
 if (process.env.NODE_ENV === 'development') {
@@ -124,7 +127,8 @@ app.get('/', (req, res) => {
         free: Math.round(os.freemem() / 1024 / 1024) + ' MB',
         loadavg: os.loadavg()
       }
-    }
+    },
+    cache: getCacheStats()
   });
 });
 

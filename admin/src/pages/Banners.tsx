@@ -68,7 +68,7 @@ const Banners: React.FC = () => {
 
   const fetchProducts = async () => {
     try {
-      const response = await apiClient.get<any>('/admin/products', { limit: 500 });
+      const response = await apiClient.get<any>('/admin/products', { limit: 500, fields: 'minimal' });
       const prods = response.data?.products || response.products || [];
       setProducts(prods);
     } catch (err: any) {

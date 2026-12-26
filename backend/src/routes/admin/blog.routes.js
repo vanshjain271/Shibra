@@ -6,6 +6,8 @@ const express = require('express');
 const router = express.Router();
 const Blog = require('../../models/Blog');
 const { adminOnly } = require('../../middleware/auth.middleware');
+const { clearOnSuccess } = require('../../middleware/cache.middleware');
+const invalidateBlogs = clearOnSuccess('blogs');
 
 // Get all blog posts
 router.get('/', adminOnly, async (req, res) => {
@@ -58,7 +60,7 @@ router.get('/:id', adminOnly, async (req, res) => {
 });
 
 // Create blog post
-router.post('/', adminOnly, async (req, res) => {
+router.post('/', adminOnly, invalidateBlogs, async (req, res) => {
     try {
         const { title, excerpt, content, featuredImage, status, tags } = req.body;
 
@@ -80,7 +82,7 @@ router.post('/', adminOnly, async (req, res) => {
 });
 
 // Update blog post
-router.put('/:id', adminOnly, async (req, res) => {
+router.put('/:id', adminOnly, invalidateBlogs, async (req, res) => {
     try {
         const { title, excerpt, content, featuredImage, status, tags } = req.body;
 
@@ -102,7 +104,7 @@ router.put('/:id', adminOnly, async (req, res) => {
 });
 
 // Delete blog post
-router.delete('/:id', adminOnly, async (req, res) => {
+router.delete('/:id', adminOnly, invalidateBlogs, async (req, res) => {
     try {
         const post = await Blog.findByIdAndDelete(req.params.id);
 

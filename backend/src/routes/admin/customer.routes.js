@@ -10,14 +10,18 @@ const express = require('express');
 const router = express.Router();
 const User = require('../../models/User');
 const Order = require('../../models/Order');
-const { adminOnly } = require('../../middleware/auth.middleware');
+const { adminOnly, invalidateAuthUser } = require('../../middleware/auth.middleware');
+const { cacheResponse, clearOnSuccess } = require('../../middleware/cache.middleware');
+
+const adminCustomersCache = cacheResponse({ namespace: 'admin:customers', ttl: 30, cacheControl: 'private, no-store' });
+const invalidateCustomers = clearOnSuccess('admin:customers', 'admin:dashboard', 'admin:analytics');
 
 /**
  * @route   GET /api/v1/admin/customers
  * @desc    Get all customers (buyers)
  * @access  Admin
  */
-router.get('/', adminOnly, async (req, res) => {
+router.get('/', adminOnly, adminCustomersCache, async (req, res) => {
     try {
         const { page = 1, limit = 50, search, status } = req.query;
         const skip = (parseInt(page) - 1) * parseInt(limit);
@@ -152,7 +156,7 @@ router.get('/:id', adminOnly, async (req, res) => {
  * @desc    Update customer details (name, phone, email, type, GST, COD block, etc.)
  * @access  Admin
  */
-router.patch('/:id', adminOnly, async (req, res) => {
+router.patch('/:id', adminOnly, invalidateCustomers, async (req, res) => {
     try {
         const { name, phone, email, type, hasGSTNo, gstNo, isAffiliate, blockCOD, businessName, companyType } = req.body;
 
@@ -183,6 +187,8 @@ router.patch('/:id', adminOnly, async (req, res) => {
             return res.status(404).json({ success: false, message: 'Customer not found' });
         }
 
+        invalidateAuthUser(req.params.id);
+
         return res.status(200).json({
             success: true,
             message: 'Customer updated successfully',
@@ -202,7 +208,7 @@ router.patch('/:id', adminOnly, async (req, res) => {
  * @desc    Update customer status (activate/deactivate)
  * @access  Admin
  */
-router.put('/:id/status', adminOnly, async (req, res) => {
+router.put('/:id/status', adminOnly, invalidateCustomers, async (req, res) => {
     try {
         const { isActive } = req.body;
 
@@ -218,6 +224,8 @@ router.put('/:id/status', adminOnly, async (req, res) => {
                 message: 'Customer not found'
             });
         }
+
+        invalidateAuthUser(req.params.id);
 
         return res.status(200).json({
             success: true,

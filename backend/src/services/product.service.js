@@ -13,36 +13,7 @@ const Product = require('../models/Product');
 const Category = require('../models/Category');
 const Brand = require('../models/Brand');
 const S3Service = require('./s3.service');
-
-// ─── In-Memory Cache ───────────────────────────────────────────────────────────
-const PRODUCT_LIST_TTL = 30 * 1000;  // 30 seconds for product lists (was 2 min, reduced for near-realtime updates)
-const PRODUCT_ITEM_TTL = 60 * 1000;  // 60 seconds for single products (was 5 min)
-const _cache = new Map(); // key → { data, expiresAt }
-
-const _cacheGet = (key) => {
-  const entry = _cache.get(key);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
-    _cache.delete(key);
-    return null;
-  }
-  return entry.data;
-};
-
-const _cacheSet = (key, data, ttl) => {
-  _cache.set(key, { data, expiresAt: Date.now() + ttl });
-};
-
-// 🧹 Fix for Memory Leak: Automatically clean up expired cache entries every 60 seconds
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, entry] of _cache.entries()) {
-    if (now > entry.expiresAt) {
-      _cache.delete(key);
-    }
-  }
-}, 60 * 1000);
-// ─────────────────────────────────────────────────────────────────────────────
+const { invalidateNamespaces } = require('../middleware/cache.middleware');
 
 class ProductService {
   /**
@@ -53,19 +24,13 @@ class ProductService {
    */
   async getProducts(options = {}) {
     try {
-      const cacheKey = `products:${JSON.stringify(options)}`;
-      const cached = _cacheGet(cacheKey);
-      if (cached) return cached;
-
       const result = await Product.getActiveProducts(options);
 
-      const response = {
+      return {
         success: true,
         products: result.products,
         pagination: result.pagination
       };
-      _cacheSet(cacheKey, response, PRODUCT_LIST_TTL);
-      return response;
     } catch (error) {
       console.error('Get Products Error:', error);
       return {
@@ -83,10 +48,6 @@ class ProductService {
    */
   async getProductById(productId) {
     try {
-      const cacheKey = `product:${productId}`;
-      const cached = _cacheGet(cacheKey);
-      if (cached) return cached;
-
       const product = await Product.findById(productId)
         .populate('category', 'name slug');
 
@@ -98,9 +59,7 @@ class ProductService {
         return { success: false, message: 'Product is not available' };
       }
 
-      const response = { success: true, product };
-      _cacheSet(cacheKey, response, PRODUCT_ITEM_TTL);
-      return response;
+      return { success: true, product };
     } catch (error) {
       console.error('Get Product Error:', error);
       return { success: false, message: 'Failed to fetch product' };
@@ -112,12 +71,7 @@ class ProductService {
    * Call after any admin create / update / delete so app sees fresh data.
    */
   invalidateProductCache() {
-    for (const key of _cache.keys()) {
-      if (key.startsWith('products:') || key.startsWith('product:')) {
-        _cache.delete(key);
-      }
-    }
-    console.log('[Cache] Product cache cleared');
+    invalidateNamespaces('products', 'admin:products', 'admin:dashboard', 'admin:analytics');
   }
 
   /**
@@ -373,16 +327,6 @@ class ProductService {
     }
   }
 
-  /**
-   * Clear all product-related cache
-   */
-  invalidateProductCache() {
-    for (const key of _cache.keys()) {
-      if (key.startsWith('product')) {
-        _cache.delete(key);
-      }
-    }
-  }
 }
 
 module.exports = new ProductService();

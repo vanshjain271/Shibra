@@ -514,6 +514,7 @@ const Orders: React.FC = () => {
         const err = await resp.json().catch(() => ({}));
         throw new Error(err.message || 'Failed to update order on server');
       }
+      apiClient.clearCache('/admin/orders');
       setSnackbar({ open: true, message: 'Order updated!', severity: 'success' });
       loadOrders();
     } catch (error: any) {
@@ -573,6 +574,7 @@ const Orders: React.FC = () => {
           notes: paymentNotes,
         })
       });
+      apiClient.clearCache('/admin/orders');
       setSnackbar({ open: true, message: 'Payment recorded!', severity: 'success' });
       loadOrders();
     } catch {
@@ -600,6 +602,7 @@ const Orders: React.FC = () => {
         body: JSON.stringify({ orderIds: selectedRows, status: newStatusValue })
       });
       const data = await resp.json();
+      apiClient.clearCache('/admin/orders');
       setSnackbar({ open: true, message: data.message || `${selectedRows.length} orders updated!`, severity: 'success' });
       setSelectedRows([]);
       loadOrders();

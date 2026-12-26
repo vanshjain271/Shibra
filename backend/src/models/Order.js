@@ -242,6 +242,9 @@ orderSchema.index({ status: 1 });
 orderSchema.index({ createdAt: -1 });
 orderSchema.index({ 'payment.razorpayOrderId': 1 });
 orderSchema.index({ stockReservationExpiry: 1 });
+// Compound indexes matching dashboard aggregations & admin order filtering
+orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1, status: 1 });
 
 /* -------------------- State Machine -------------------- */
 const VALID_TRANSITIONS = {

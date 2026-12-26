@@ -9,6 +9,10 @@ const Category = require('../../models/Category');
 const { authenticate } = require('../../middleware/auth.middleware');
 const s3Service = require('../../services/s3.service');
 const { handleSingleUpload } = require('../../middleware/upload.middleware');
+const { cacheResponse, clearOnSuccess } = require('../../middleware/cache.middleware');
+
+const adminCategoriesCache = cacheResponse({ namespace: 'admin:categories', ttl: 120, cacheControl: 'private, no-store' });
+const invalidateCategories = clearOnSuccess('categories', 'admin:categories', 'products', 'admin:products');
 
 // All routes require authentication
 router.use(authenticate);
@@ -17,7 +21,7 @@ router.use(authenticate);
  * GET /api/v1/admin/categories
  * Get all categories (including inactive)
  */
-router.get('/', async (req, res) => {
+router.get('/', adminCategoriesCache, async (req, res) => {
     try {
         const categories = await Category.find()
             .sort('sortOrder name')
@@ -40,7 +44,7 @@ router.get('/', async (req, res) => {
  * POST /api/v1/admin/categories
  * Create new category
  */
-router.post('/', handleSingleUpload, async (req, res) => {
+router.post('/', invalidateCategories, handleSingleUpload, async (req, res) => {
     try {
         let { name, description, parent, isActive, sortOrder } = req.body;
         let image = null;
@@ -89,7 +93,7 @@ router.post('/', handleSingleUpload, async (req, res) => {
  * PUT /api/v1/admin/categories/:id
  * Update category
  */
-router.put('/:id', handleSingleUpload, async (req, res) => {
+router.put('/:id', invalidateCategories, handleSingleUpload, async (req, res) => {
     try {
         let { name, description, parent, isActive, sortOrder } = req.body;
 
@@ -139,7 +143,7 @@ router.put('/:id', handleSingleUpload, async (req, res) => {
  * DELETE /api/v1/admin/categories/:id
  * Delete category
  */
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', invalidateCategories, async (req, res) => {
     try {
         const category = await Category.findByIdAndDelete(req.params.id);
 

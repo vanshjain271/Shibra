@@ -18,6 +18,9 @@ const connectDB = async () => {
 
     await mongoose.connect(mongoUri, {
       serverSelectionTimeoutMS: 10000, // 10s timeout
+      socketTimeoutMS: 30000,
+      maxPoolSize: 10, // Keep memory footprint tight on 512MB Lightsail
+      minPoolSize: 2,  // Keep warm connections ready (zero cold handshake delay)
       family: 4, // Force IPv4
     });
 

@@ -17,6 +17,10 @@ const AdminProductController = require('../../controllers/admin-product.controll
 const { adminOnly } = require('../../middleware/auth.middleware');
 const { productValidation } = require('../../middleware/validation.middleware');
 const { handleMultipleUpload } = require('../../middleware/upload.middleware');
+const { cacheResponse, clearOnSuccess } = require('../../middleware/cache.middleware');
+
+const adminProductsCache = cacheResponse({ namespace: 'admin:products', ttl: 45, cacheControl: 'private, no-store' });
+const invalidateProducts = clearOnSuccess('products', 'admin:products', 'admin:dashboard', 'admin:analytics');
 
 /**
  * @route   GET /api/v1/admin/products
@@ -26,6 +30,7 @@ const { handleMultipleUpload } = require('../../middleware/upload.middleware');
 router.get(
   '/',
   adminOnly,
+  adminProductsCache,
   AdminProductController.getProducts
 );
 
@@ -37,6 +42,7 @@ router.get(
 router.post(
   '/',
   adminOnly,
+  invalidateProducts,
   handleMultipleUpload,
   productValidation.createProduct,
   AdminProductController.createProduct
@@ -50,6 +56,7 @@ router.post(
 router.put(
   '/:productId',
   adminOnly,
+  invalidateProducts,
   handleMultipleUpload,
   productValidation.updateProduct,
   AdminProductController.updateProduct
@@ -63,6 +70,7 @@ router.put(
 router.delete(
   '/:productId',
   adminOnly,
+  invalidateProducts,
   productValidation.deleteProduct,
   AdminProductController.deleteProduct
 );
@@ -75,6 +83,7 @@ router.delete(
 router.get(
   '/low-stock',
   adminOnly,
+  adminProductsCache,
   AdminProductController.getLowStockProducts
 );
 
@@ -86,6 +95,7 @@ router.get(
 router.post(
   '/import',
   adminOnly,
+  invalidateProducts,
   AdminProductController.importProducts
 );
 
@@ -108,6 +118,7 @@ router.get(
 router.post(
   '/:productId/duplicate',
   adminOnly,
+  invalidateProducts,
   AdminProductController.duplicateProduct
 );
 

@@ -1,90 +1,96 @@
+import { Suspense, lazy } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
+import { Box, CircularProgress } from '@mui/material';
 import Layout from './components/layout/Layout';
-import Dashboard from './pages/Dashboard';
-import Invoices from './pages/Invoices';
-import Customers from './pages/Customers';
-import CustomerDetails from './pages/CustomerDetails';
-import Employees from './pages/Employees';
-import Products from './pages/Products';
-import ProductForm from './pages/ProductForm';
-import Categories from './pages/Categories';
-import Brands from './pages/Brands';
-import Blogs from './pages/Blogs';
-import LotsList from './pages/LotsList';
-import LotForm from './pages/LotForm';
-import Orders from './pages/Orders';
-import PurchaseOrders from './pages/PurchaseOrders';
-import AbandonedCarts from './pages/AbandonedCarts';
-import Coupons from './pages/Coupons';
-import Banners from './pages/Banners';
-import Reports from './pages/Reports';
-import StoreSettings from './pages/StoreSettings';
-import Blog from './pages/Blog';
-import BulkOrders from './pages/BulkOrders';
-import ActivityLog from './pages/ActivityLog';
-import Reviews from './pages/Reviews';
-import Login from './pages/Login';
-import Wishlists from './pages/Wishlists';
-import Inquiries from './pages/Inquiries';
-import Profile from './pages/Profile';
+
+// Lazy-load every route so initial admin bundle stays tiny and loads fast
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Invoices = lazy(() => import('./pages/Invoices'));
+const Customers = lazy(() => import('./pages/Customers'));
+const CustomerDetails = lazy(() => import('./pages/CustomerDetails'));
+const Products = lazy(() => import('./pages/Products'));
+const ProductForm = lazy(() => import('./pages/ProductForm'));
+const Categories = lazy(() => import('./pages/Categories'));
+const Brands = lazy(() => import('./pages/Brands'));
+const Blogs = lazy(() => import('./pages/Blogs'));
+const LotsList = lazy(() => import('./pages/LotsList'));
+const LotForm = lazy(() => import('./pages/LotForm'));
+const Orders = lazy(() => import('./pages/Orders'));
+const PurchaseOrders = lazy(() => import('./pages/PurchaseOrders'));
+const AbandonedCarts = lazy(() => import('./pages/AbandonedCarts'));
+const Coupons = lazy(() => import('./pages/Coupons'));
+const Banners = lazy(() => import('./pages/Banners'));
+const Reports = lazy(() => import('./pages/Reports'));
+const StoreSettings = lazy(() => import('./pages/StoreSettings'));
+const Blog = lazy(() => import('./pages/Blog'));
+const BulkOrders = lazy(() => import('./pages/BulkOrders'));
+const Reviews = lazy(() => import('./pages/Reviews'));
+const Login = lazy(() => import('./pages/Login'));
+const Wishlists = lazy(() => import('./pages/Wishlists'));
+const Inquiries = lazy(() => import('./pages/Inquiries'));
+const Profile = lazy(() => import('./pages/Profile'));
+
+const PageLoader = () => (
+  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+    <CircularProgress size={32} />
+  </Box>
+);
+
+const withSuspense = (node: JSX.Element) => (
+  <Suspense fallback={<PageLoader />}>{node}</Suspense>
+);
 
 export const router = createBrowserRouter([
   {
     path: '/login',
-    element: <Login />,
+    element: withSuspense(<Login />),
   },
   {
     path: '/',
     element: <Layout />,
     children: [
-      { index: true, element: <Dashboard /> },
+      { index: true, element: withSuspense(<Dashboard />) },
 
       // Invoices
-      { path: 'invoices', element: <Invoices /> },
+      { path: 'invoices', element: withSuspense(<Invoices />) },
 
       // Orders
-      { path: 'orders/online', element: <Orders /> },
-      { path: 'orders/purchase', element: <PurchaseOrders /> },
-      { path: 'orders/abandoned', element: <AbandonedCarts /> },
+      { path: 'orders/online', element: withSuspense(<Orders />) },
+      { path: 'orders/purchase', element: withSuspense(<PurchaseOrders />) },
+      { path: 'orders/abandoned', element: withSuspense(<AbandonedCarts />) },
 
       // Catalog
-      { path: 'catalog/products', element: <Products /> },
-      { path: 'catalog/products/new', element: <ProductForm /> },
-      { path: 'catalog/products/:id', element: <ProductForm /> },
-      { path: 'catalog/products/edit/:id', element: <ProductForm /> },
-      { path: 'catalog/lots', element: <LotsList /> },
-      { path: 'catalog/lots/new', element: <LotForm /> },
-      { path: 'catalog/lots/:id', element: <LotForm /> },
-      { path: 'catalog/lots/edit/:id', element: <LotForm /> },
-      { path: 'catalog/categories', element: <Categories /> },
-      { path: 'catalog/blogs', element: <Blogs /> },
-      { path: 'catalog/brands', element: <Brands /> },
-      { path: 'catalog/reviews', element: <Reviews /> },
+      { path: 'catalog/products', element: withSuspense(<Products />) },
+      { path: 'catalog/products/new', element: withSuspense(<ProductForm />) },
+      { path: 'catalog/products/:id', element: withSuspense(<ProductForm />) },
+      { path: 'catalog/products/edit/:id', element: withSuspense(<ProductForm />) },
+      { path: 'catalog/lots', element: withSuspense(<LotsList />) },
+      { path: 'catalog/lots/new', element: withSuspense(<LotForm />) },
+      { path: 'catalog/lots/:id', element: withSuspense(<LotForm />) },
+      { path: 'catalog/lots/edit/:id', element: withSuspense(<LotForm />) },
+      { path: 'catalog/categories', element: withSuspense(<Categories />) },
+      { path: 'catalog/blogs', element: withSuspense(<Blogs />) },
+      { path: 'catalog/brands', element: withSuspense(<Brands />) },
+      { path: 'catalog/reviews', element: withSuspense(<Reviews />) },
 
       // Customers
-      { path: 'customers', element: <Customers /> },
-      { path: 'customers/:id', element: <CustomerDetails /> },
-      { path: 'customers/wishlists', element: <Wishlists /> },
-
-      // Employees (RBAC)
-      // { path: 'employees', element: <Employees /> },
+      { path: 'customers', element: withSuspense(<Customers />) },
+      { path: 'customers/:id', element: withSuspense(<CustomerDetails />) },
+      { path: 'customers/wishlists', element: withSuspense(<Wishlists />) },
 
       // Promotions
-      { path: 'promotions/coupons', element: <Coupons /> },
-      { path: 'promotions/banners', element: <Banners /> },
+      { path: 'promotions/coupons', element: withSuspense(<Coupons />) },
+      { path: 'promotions/banners', element: withSuspense(<Banners />) },
 
       // Reports
-      { path: 'reports', element: <Reports /> },
+      { path: 'reports', element: withSuspense(<Reports />) },
 
       // Store Settings
-      { path: 'store/settings', element: <StoreSettings /> },
-      { path: 'store/blog', element: <Blog /> },
-      { path: 'bulk-orders', element: <BulkOrders /> },
-      { path: 'inquiries', element: <Inquiries /> },
-      { path: 'profile', element: <Profile /> },
-
-      // Activity Log
-      // { path: 'activity-log', element: <ActivityLog /> },
+      { path: 'store/settings', element: withSuspense(<StoreSettings />) },
+      { path: 'store/blog', element: withSuspense(<Blog />) },
+      { path: 'bulk-orders', element: withSuspense(<BulkOrders />) },
+      { path: 'inquiries', element: withSuspense(<Inquiries />) },
+      { path: 'profile', element: withSuspense(<Profile />) },
     ],
   },
 ]);
