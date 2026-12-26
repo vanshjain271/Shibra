@@ -24,17 +24,7 @@ export default function AuthModal() {
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const recaptchaVerifier = useRef<RecaptchaVerifier | null>(null);
 
-  // Auto-open login modal on site load if not authenticated
-  useEffect(() => {
-    const checkAuth = () => {
-      if (!useAuthStore.getState().isAuthenticated) {
-        openLoginModal();
-      }
-    };
-    // Check after a brief delay to ensure Zustand has hydrated from localStorage
-    const timeout = setTimeout(checkAuth, 100);
-    return () => clearTimeout(timeout);
-  }, []);
+  // Login is optional for now so visitors can browse without OTP setup
 
   useEffect(() => {
     if (isLoginModalOpen && auth) {
@@ -76,9 +66,6 @@ export default function AuthModal() {
   };
 
   const handleClose = () => {
-    // If we want to force login, we shouldn't let unauthenticated users close the modal
-    if (!isAuthenticated) return;
-    
     resetModal();
     closeLoginModal();
   };
@@ -220,20 +207,24 @@ export default function AuthModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
       {/* Invisible Recaptcha Container */}
       <div id="recaptcha-container"></div>
 
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden relative">
-        {/* Close Button - Hide if forced login */}
-        {isAuthenticated && (
-          <button 
-            onClick={handleClose}
-            className="absolute top-4 right-4 text-white hover:text-gray-200 z-10 w-8 h-8 flex items-center justify-center rounded-full transition-colors"
-          >
-            <span className="material-symbols-outlined text-2xl">close</span>
-          </button>
-        )}
+        {/* Close Button */}
+        <button
+          onClick={handleClose}
+          aria-label="Close login modal"
+          className="absolute top-4 right-4 text-white hover:text-gray-200 z-10 w-8 h-8 flex items-center justify-center rounded-full transition-colors"
+        >
+          <span className="material-symbols-outlined text-2xl">close</span>
+        </button>
 
         {/* Header */}
         <div className="bg-gradient-to-br from-primary to-primary-dark p-8 text-white relative">
