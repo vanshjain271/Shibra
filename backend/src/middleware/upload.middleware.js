@@ -123,10 +123,47 @@ const upload = multer({
   }
 });
 
+const uploadBannerImages = multer({
+  storage,
+  fileFilter: imageFileFilter,
+  limits: {
+    fileSize: MAX_FILE_SIZE,
+    files: 2
+  }
+}).fields([
+  { name: 'image', maxCount: 1 },
+  { name: 'mobileImage', maxCount: 1 }
+]);
+
+const handleBannerUpload = (req, res, next) => {
+  uploadBannerImages(req, res, (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({
+            success: false,
+            message: 'File too large. Maximum size is 5MB per image.'
+          });
+        }
+        return res.status(400).json({
+          success: false,
+          message: `Upload error: ${err.message}`
+        });
+      }
+      return res.status(400).json({
+        success: false,
+        message: err.message
+      });
+    }
+    next();
+  });
+};
+
 module.exports = {
   upload,
   handleSingleUpload,
   handleMultipleUpload,
+  handleBannerUpload,
   ALLOWED_IMAGE_TYPES,
   MAX_FILE_SIZE,
   MAX_FILES

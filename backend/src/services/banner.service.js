@@ -31,11 +31,12 @@ class BannerService {
   /**
    * Create banner (Admin)
    */
-  async createBanner(bannerData, imageFile, adminId) {
+  async createBanner(bannerData, imageFile, adminId, mobileImageFile = null) {
     try {
       let imageUrl = '';
+      let mobileImageUrl = '';
 
-      // Enforce image upload
+      // Enforce desktop image upload
       if (imageFile) {
         const uploadResult = await S3Service.uploadFile(imageFile, 'banners');
         if (!uploadResult.success) {
@@ -52,9 +53,22 @@ class BannerService {
         };
       }
 
+      // Optional mobile image upload
+      if (mobileImageFile) {
+        const mobileUpload = await S3Service.uploadFile(mobileImageFile, 'banners');
+        if (!mobileUpload.success) {
+          return {
+            success: false,
+            message: 'Failed to upload mobile banner image'
+          };
+        }
+        mobileImageUrl = mobileUpload.url;
+      }
+
       const banner = new Banner({
         ...bannerData,
         image: imageUrl,
+        mobileImage: mobileImageUrl,
         createdBy: adminId
       });
 
@@ -77,7 +91,7 @@ class BannerService {
   /**
    * Update banner (Admin)
    */
-  async updateBanner(bannerId, updates, newImageFile = null) {
+  async updateBanner(bannerId, updates, newImageFile = null, newMobileImageFile = null) {
     try {
       const banner = await Banner.findById(bannerId);
 
@@ -88,10 +102,10 @@ class BannerService {
         };
       }
 
-      // Upload new image if provided
+      // Upload new desktop image if provided
       if (newImageFile) {
         // Delete old image
-        if (banner.image) {
+        if (banner.image && !banner.image.startsWith('/')) {
           await S3Service.deleteFile(banner.image);
         }
 
@@ -102,9 +116,31 @@ class BannerService {
             message: 'Failed to upload new banner image'
           };
         }
-        // Directly update the banner image
-        // updates.image = uploadResult.url;
         banner.image = uploadResult.url;
+      }
+
+      // Upload new mobile image if provided
+      if (newMobileImageFile) {
+        if (banner.mobileImage && !banner.mobileImage.startsWith('/')) {
+          await S3Service.deleteFile(banner.mobileImage);
+        }
+
+        const mobileUpload = await S3Service.uploadFile(newMobileImageFile, 'banners');
+        if (!mobileUpload.success) {
+          return {
+            success: false,
+            message: 'Failed to upload new mobile banner image'
+          };
+        }
+        banner.mobileImage = mobileUpload.url;
+      }
+
+      // Allow clearing mobile image explicitly
+      if (updates.removeMobileImage === 'true' || updates.removeMobileImage === true) {
+        if (banner.mobileImage && !banner.mobileImage.startsWith('/')) {
+          await S3Service.deleteFile(banner.mobileImage);
+        }
+        banner.mobileImage = '';
       }
 
       // 'title', 'description', 'image', 'linkType', 'linkTarget',
@@ -149,9 +185,12 @@ class BannerService {
         };
       }
 
-      // Delete image from S3
-      if (banner.image) {
+      // Delete images from S3
+      if (banner.image && !banner.image.startsWith('/')) {
         await S3Service.deleteFile(banner.image);
+      }
+      if (banner.mobileImage && !banner.mobileImage.startsWith('/')) {
+        await S3Service.deleteFile(banner.mobileImage);
       }
 
       await banner.deleteOne();

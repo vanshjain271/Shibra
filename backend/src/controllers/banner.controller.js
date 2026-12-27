@@ -96,10 +96,14 @@ const listAllBanners = async (req, res) => {
  */
 const createBanner = async (req, res) => {
   try {
+    const desktopFile = req.files?.image?.[0] || req.file || null;
+    const mobileFile = req.files?.mobileImage?.[0] || null;
+
     const result = await BannerService.createBanner(
       req.body,
-      req.file,
-      req.user.userId
+      desktopFile,
+      req.user.userId,
+      mobileFile
     );
 
     if (!result.success) {
@@ -128,11 +132,14 @@ const createBanner = async (req, res) => {
 const updateBanner = async (req, res) => {
   try {
     const { bannerId } = req.params;
+    const desktopFile = req.files?.image?.[0] || req.file || null;
+    const mobileFile = req.files?.mobileImage?.[0] || null;
 
     const result = await BannerService.updateBanner(
       bannerId,
       req.body,
-      req.file
+      desktopFile,
+      mobileFile
     );
 
     if (!result.success) {

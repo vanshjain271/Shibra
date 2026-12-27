@@ -45,6 +45,9 @@ const Banners: React.FC = () => {
   const [form, setForm] = useState(emptyForm);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
+  const [mobileImageFile, setMobileImageFile] = useState<File | null>(null);
+  const [mobilePreviewUrl, setMobilePreviewUrl] = useState<string>('');
+  const [removeMobileImage, setRemoveMobileImage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
   const [categories, setCategories] = useState<CategoryOption[]>([]);
@@ -93,6 +96,9 @@ const Banners: React.FC = () => {
     setForm(emptyForm);
     setImageFile(null);
     setPreviewUrl('');
+    setMobileImageFile(null);
+    setMobilePreviewUrl('');
+    setRemoveMobileImage(false);
     setDialogOpen(true);
   };
 
@@ -119,6 +125,9 @@ const Banners: React.FC = () => {
     });
     setPreviewUrl(banner.image || '');
     setImageFile(null);
+    setMobilePreviewUrl(banner.mobileImage || '');
+    setMobileImageFile(null);
+    setRemoveMobileImage(false);
     setDialogOpen(true);
   };
 
@@ -127,6 +136,15 @@ const Banners: React.FC = () => {
       const file = e.target.files[0];
       setImageFile(file);
       setPreviewUrl(URL.createObjectURL(file));
+    }
+  };
+
+  const handleMobileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setMobileImageFile(file);
+      setMobilePreviewUrl(URL.createObjectURL(file));
+      setRemoveMobileImage(false);
     }
   };
 
@@ -161,6 +179,11 @@ const Banners: React.FC = () => {
 
       if (imageFile) {
         formData.append('image', imageFile);
+      }
+      if (mobileImageFile) {
+        formData.append('mobileImage', mobileImageFile);
+      } else if (removeMobileImage && editing) {
+        formData.append('removeMobileImage', 'true');
       }
 
       if (editing) {
@@ -233,6 +256,15 @@ const Banners: React.FC = () => {
                     />
                   </Box>
 
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1.5 }}>
+                    <Chip label="Desktop Image" size="small" variant="outlined" color="info" />
+                    {banner.mobileImage ? (
+                      <Chip label="Mobile Image Set" size="small" variant="outlined" color="success" />
+                    ) : (
+                      <Chip label="Mobile: Uses Desktop" size="small" variant="outlined" />
+                    )}
+                  </Box>
+
                   {/* Show linked product/category info */}
                   {banner.linkType && banner.linkType !== 'NONE' && (
                     <Box sx={{ mb: 1 }}>
@@ -281,22 +313,62 @@ const Banners: React.FC = () => {
             sx={{ mt: 2 }} multiline rows={2}
           />
 
-          <Box sx={{ mt: 3, mb: 1 }}>
-            <Typography variant="subtitle2" gutterBottom>Banner Image</Typography>
+          <Box sx={{ mt: 3, p: 2, border: '1px dashed #cbd5e1', borderRadius: 2, bgcolor: '#f8fafc' }}>
+            <Typography variant="subtitle2" fontWeight={700}>
+              Desktop Banner Image *
+            </Typography>
+            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+              Recommended size: 1920 × 600 px (16:5 wide) — shown edge-to-edge on laptops & desktops.
+            </Typography>
             <input
-                type="file"
-                accept="image/*"
-                onChange={handleImageChange}
-                style={{ marginBottom: '10px' }}
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+              style={{ marginBottom: '10px' }}
             />
+            {previewUrl && (
+              <Box sx={{ mt: 1, borderRadius: 1, overflow: 'hidden', border: '1px solid #e0e0e0', aspectRatio: '16 / 5', bgcolor: '#0b1221' }}>
+                <img src={previewUrl} alt="Desktop Preview" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  onError={(e: any) => { e.target.style.display = 'none'; }} />
+              </Box>
+            )}
           </Box>
-          
-          {previewUrl && (
-            <Box sx={{ mt: 1, borderRadius: 1, overflow: 'hidden', border: '1px solid #e0e0e0' }}>
-              <img src={previewUrl} alt="Preview" style={{ width: '100%', maxHeight: 180, objectFit: 'cover' }}
-                onError={(e: any) => { e.target.style.display = 'none'; }} />
+
+          <Box sx={{ mt: 2, p: 2, border: '1px dashed #cbd5e1', borderRadius: 2, bgcolor: '#f8fafc' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography variant="subtitle2" fontWeight={700}>
+                Mobile Banner Image (Optional)
+              </Typography>
+              {mobilePreviewUrl && (
+                <Button
+                  size="small"
+                  color="error"
+                  onClick={() => {
+                    setMobileImageFile(null);
+                    setMobilePreviewUrl('');
+                    setRemoveMobileImage(true);
+                  }}
+                >
+                  Remove
+                </Button>
+              )}
             </Box>
-          )}
+            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+              Recommended size: 1080 × 608 px (16:9) — shown edge-to-edge on mobile phones. Falls back to desktop image if empty.
+            </Typography>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleMobileImageChange}
+              style={{ marginBottom: '10px' }}
+            />
+            {mobilePreviewUrl && (
+              <Box sx={{ mt: 1, borderRadius: 1, overflow: 'hidden', border: '1px solid #e0e0e0', maxWidth: 280, aspectRatio: '16 / 9', bgcolor: '#0b1221' }}>
+                <img src={mobilePreviewUrl} alt="Mobile Preview" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  onError={(e: any) => { e.target.style.display = 'none'; }} />
+              </Box>
+            )}
+          </Box>
 
           <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
             <FormControl fullWidth>
