@@ -3,7 +3,7 @@
  * Clean professional invoice: no GST, full product detail, advance/token, balance
  */
 
-const PDFDocument = require('pdfkit');
+// Lazy-loaded inside generateInvoicePDF to save ~20 MB RAM at startup on 512MB Lightsail
 const StoreSettings = require('../models/StoreSettings');
 
 // ── Theme config ────────────────────────────────────────────────
@@ -102,6 +102,7 @@ const generateInvoicePDF = async (rawInvoice) => {
   return new Promise((resolve, reject) => {
     try {
       const inv = normalize(rawInvoice);
+      const PDFDocument = require('pdfkit');
       const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: true });
       const buffers = [];
 

@@ -7,8 +7,7 @@
  * - Product table (Name, Variant, SKU, Qty)
  */
 
-const PDFDocument = require('pdfkit');
-
+// Lazy-loaded inside generatePackingSlipPDF to save ~20 MB RAM at startup on 512MB Lightsail
 const StoreSettings = require('../models/StoreSettings');
 
 /**
@@ -23,6 +22,7 @@ const generatePackingSlipPDF = async (order) => {
 
     return new Promise((resolve, reject) => {
         try {
+            const PDFDocument = require('pdfkit');
             const doc = new PDFDocument({ size: 'A4', margin: 40 });
             const buffers = [];
 

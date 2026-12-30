@@ -8,8 +8,7 @@
  * - Date range filtering
  */
 
-const { Parser } = require('json2csv');
-const ExcelJS = require('exceljs');
+// exceljs & json2csv are lazy-loaded inside export methods to save ~30 MB RAM at startup on 512MB Lightsail
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 
@@ -202,6 +201,7 @@ class ReportService {
         };
       }
 
+      const { Parser } = require('json2csv');
       const parser = new Parser();
       const csv = parser.parse(data);
 
@@ -232,6 +232,7 @@ class ReportService {
         };
       }
 
+      const ExcelJS = require('exceljs');
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet(sheetName);
 
