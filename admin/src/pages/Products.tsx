@@ -22,6 +22,8 @@ const Products: React.FC = () => {
     pageSize: 10,
   });
   const [sort, setSort] = useState('recent');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [categories, setCategories] = useState<Array<{ _id: string; name: string }>>([]);
   const [importOpen, setImportOpen] = useState(false);
   const [csvContent, setCsvContent] = useState('');
   const [importing, setImporting] = useState(false);
@@ -150,17 +152,27 @@ const Products: React.FC = () => {
 
   useEffect(() => {
     loadProducts();
-  }, [paginationModel, search, sort]);
+  }, [paginationModel, search, sort, selectedCategory]);
 
   useEffect(() => {
     checkLowStock();
+    loadCategories();
   }, []);
+
+  const loadCategories = async () => {
+    try {
+      const response = await apiClient.get<any>('/admin/categories');
+      setCategories(response.data?.categories || response.categories || []);
+    } catch (error) {
+      console.error('Failed to load categories:', error);
+    }
+  };
 
   const loadProducts = async () => {
     setLoading(true);
     try {
       const { page, pageSize } = paginationModel;
-      const data = await productService.getProducts(page + 1, pageSize, search, sort);
+      const data = await productService.getProducts(page + 1, pageSize, search, sort, undefined, selectedCategory || undefined);
       const rows = (data.data?.products || data.products || []).map((p: any) => ({ ...p, id: p._id }));
       setProducts(rows);
       setTotalProducts(data.data?.pagination?.total || data.pagination?.total || rows.length);
@@ -279,19 +291,43 @@ const Products: React.FC = () => {
         <TextField
           placeholder="Search products..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPaginationModel((prev) => ({ ...prev, page: 0 }));
+          }}
           size="small"
           InputProps={{ startAdornment: <InputAdornment position="start"><Search /></InputAdornment> }}
-          sx={{ width: { xs: '100%', sm: 350 } }}
+          sx={{ width: { xs: '100%', sm: 320 } }}
         />
 
-        <Box sx={{ ml: { sm: 'auto' }, display: 'flex', gap: 2, alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-end' } }}>
-          <Typography variant="body2" color="text.secondary">Sort by:</Typography>
+        <Box sx={{ ml: { sm: 'auto' }, display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center', justifyContent: { xs: 'space-between', sm: 'flex-end' } }}>
+          <Typography variant="body2" color="text.secondary">Category:</Typography>
+          <TextField
+            select
+            size="small"
+            value={selectedCategory}
+            onChange={(e) => {
+              setSelectedCategory(e.target.value);
+              setPaginationModel((prev) => ({ ...prev, page: 0 }));
+            }}
+            sx={{ width: 190 }}
+            SelectProps={{ native: true }}
+          >
+            <option value="">All Categories</option>
+            {categories.map((cat) => (
+              <option key={cat._id} value={cat._id}>{cat.name}</option>
+            ))}
+          </TextField>
+
+          <Typography variant="body2" color="text.secondary" sx={{ ml: { sm: 1 } }}>Sort by:</Typography>
           <TextField
             select
             size="small"
             value={sort}
-            onChange={(e) => setSort(e.target.value)}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setPaginationModel((prev) => ({ ...prev, page: 0 }));
+            }}
             sx={{ width: 180 }}
             SelectProps={{ native: true }}
           >
