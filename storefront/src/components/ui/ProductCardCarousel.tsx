@@ -41,14 +41,15 @@ export default function ProductCardCarousel({ images, alt, useHoverZoom = false 
           alt={alt} 
           scale={2}
           className="w-full h-full"
-          imageClassName="p-3"
+          imageClassName="object-cover"
           sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
         />
       ) : (
         <ImageZoom 
           src={currentImage} 
           alt={alt} 
-          className="w-full h-full p-3 group-hover:scale-105 transition-transform duration-300 object-contain" 
+          className="w-full h-full"
+          imageClassName="object-cover object-center group-hover:scale-105 transition-transform duration-300"
         />
       )}
 

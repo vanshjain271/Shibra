@@ -38,7 +38,7 @@ export default function HoverZoomImage({ src, alt, className = "", imageClassNam
         fill 
         sizes={sizes}
         style={zoomStyle}
-        className={`object-contain transition-transform duration-200 group-hover:scale-[2] ${imageClassName}`} 
+        className={`object-cover transition-transform duration-200 group-hover:scale-[2] ${imageClassName}`} 
       />
     </div>
   );

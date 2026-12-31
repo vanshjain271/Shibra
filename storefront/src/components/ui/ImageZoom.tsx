@@ -6,10 +6,11 @@ interface ImageZoomProps {
   src: string;
   alt?: string;
   className?: string;
+  imageClassName?: string;
   zoomScale?: number;
 }
 
-export default function ImageZoom({ src, alt = '', className = '', zoomScale = 2 }: ImageZoomProps) {
+export default function ImageZoom({ src, alt = '', className = '', imageClassName = 'object-contain', zoomScale = 2 }: ImageZoomProps) {
   const [isZoomed, setIsZoomed] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 50, y: 50 });
   const containerRef = useRef<HTMLDivElement>(null);
@@ -34,7 +35,7 @@ export default function ImageZoom({ src, alt = '', className = '', zoomScale = 2
       <img
         src={src}
         alt={alt}
-        className={`w-full h-full object-contain transition-opacity duration-300 ${
+        className={`w-full h-full ${imageClassName} transition-opacity duration-300 ${
           isZoomed ? 'opacity-0' : 'opacity-100'
         }`}
       />
