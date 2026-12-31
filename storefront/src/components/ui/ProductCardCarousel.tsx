@@ -41,7 +41,7 @@ export default function ProductCardCarousel({ images, alt, useHoverZoom = false 
           alt={alt} 
           scale={2}
           className="w-full h-full"
-          imageClassName="object-cover"
+          imageClassName="object-contain"
           sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
         />
       ) : (
@@ -49,7 +49,7 @@ export default function ProductCardCarousel({ images, alt, useHoverZoom = false 
           src={currentImage} 
           alt={alt} 
           className="w-full h-full"
-          imageClassName="object-cover object-center group-hover:scale-105 transition-transform duration-300"
+          imageClassName="object-contain object-center group-hover:scale-105 transition-transform duration-300"
         />
       )}
 

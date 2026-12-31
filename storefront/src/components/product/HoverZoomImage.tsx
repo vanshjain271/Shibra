@@ -32,13 +32,22 @@ export default function HoverZoomImage({ src, alt, className = "", imageClassNam
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >
+      {/* Smart Ambient Backdrop: eliminates blank bars around tall/wide photos */}
+      <Image
+        src={src}
+        alt=""
+        aria-hidden="true"
+        fill
+        sizes={sizes}
+        className="object-cover scale-110 blur-xl opacity-45 pointer-events-none"
+      />
       <Image 
         src={src} 
         alt={alt} 
         fill 
         sizes={sizes}
         style={zoomStyle}
-        className={`object-cover transition-transform duration-200 group-hover:scale-[2] ${imageClassName}`} 
+        className={`relative z-[1] object-contain transition-transform duration-200 group-hover:scale-[2] ${imageClassName}`} 
       />
     </div>
   );

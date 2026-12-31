@@ -31,11 +31,21 @@ export default function ImageZoom({ src, alt = '', className = '', imageClassNam
       onMouseLeave={() => setIsZoomed(false)}
       onMouseMove={handleMouseMove}
     >
-      {/* Base Image */}
+      {/* Smart Ambient Backdrop: fills any gap smoothly with matching soft blur */}
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        className={`absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none transition-opacity duration-300 ${
+          isZoomed ? 'opacity-0' : 'opacity-45'
+        }`}
+      />
+
+      {/* Base Image (never cut off) */}
       <img
         src={src}
         alt={alt}
-        className={`w-full h-full ${imageClassName} transition-opacity duration-300 ${
+        className={`relative z-[1] w-full h-full ${imageClassName} transition-opacity duration-300 ${
           isZoomed ? 'opacity-0' : 'opacity-100'
         }`}
       />

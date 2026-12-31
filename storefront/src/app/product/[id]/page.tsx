@@ -224,25 +224,37 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             
             {/* Main Image */}
             <div 
-              className="order-1 md:order-2 flex-grow aspect-square md:aspect-auto md:h-[450px] relative border border-surface-border rounded-sm p-4 group cursor-crosshair"
+              className="order-1 md:order-2 flex-grow aspect-[4/5] md:aspect-auto md:h-[500px] relative border border-surface-border rounded-lg overflow-hidden bg-gray-100 group cursor-crosshair"
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
               onMouseEnter={() => setZoomState(prev => ({ ...prev, isZooming: true }))}
             >
               {activeImage && (
-                <Image 
-                  key={activeImage} 
-                  src={activeImage} 
-                  alt={displayProduct.name} 
-                  fill 
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-contain p-4" 
-                />
+                <>
+                  {/* Smart Ambient Backdrop: fills empty sides smoothly without cropping */}
+                  <Image
+                    key={`${activeImage}-bg`}
+                    src={activeImage}
+                    alt=""
+                    aria-hidden="true"
+                    fill
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="object-cover scale-110 blur-2xl opacity-45 pointer-events-none"
+                  />
+                  <Image 
+                    key={activeImage} 
+                    src={activeImage} 
+                    alt={displayProduct.name} 
+                    fill 
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="relative z-[1] object-contain" 
+                  />
+                </>
               )}
               {/* Lens overlay (desktop only) */}
               {zoomState.isZooming && activeImage && (
                 <div 
-                  className="hidden md:block absolute pointer-events-none bg-black/5 border border-black/10 backdrop-brightness-105"
+                  className="hidden md:block absolute z-10 pointer-events-none bg-black/5 border border-black/10 backdrop-brightness-105"
                   style={{
                     width: '40%',
                     height: '40%',
